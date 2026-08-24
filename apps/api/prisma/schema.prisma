@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum FileKind {
+  PDF
+  DOCX
+  JPEG
+  PNG
+  WEBP
+}
+
+enum FilePurpose {
+  SOURCE
+  OUTPUT
+  AVATAR
+}
+
+enum StoredFileStatus {
+  READY
+  DELETED
+}
+
+enum ConversionType {
+  PDF_TO_WORD
+  WORD_TO_PDF
+  PDF_TO_IMAGES
+  IMAGES_TO_PDF
+}
+
+enum ConversionStatus {
+  QUEUED
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  EXPIRED
+}
+
+model User {
+  id                String          @id @default(uuid()) @db.Uuid
+  unionId           String?         @unique @db.VarChar(128)
+  miniProgramOpenId String?         @unique @db.VarChar(128)
+  appWechatOpenId   String?         @unique @db.VarChar(128)
+  nickname          String          @db.VarChar(32)
+  avatarUrl         String?         @db.VarChar(2048)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  notes             Note[]
+  files             StoredFile[]
+  conversionJobs    ConversionJob[]
+}
+
+model Note {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String    @default("") @db.VarChar(120)
+  content   String    @default("") @db.Text
+  isPinned  Boolean   @default(false)
+  version   Int       @default(1)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId, deletedAt, isPinned, updatedAt, id])
+}
+
+model StoredFile {
+  id           String           @id @default(uuid()) @db.Uuid
+  userId       String           @db.Uuid
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  objectKey    String           @unique @db.VarChar(1024)
+  originalName String           @db.VarChar(255)
+  kind         FileKind
+  mimeType     String           @db.VarChar(128)
+  size         BigInt
+  sha256       String?          @db.VarChar(64)
+  purpose      FilePurpose
+  status       StoredFileStatus @default(READY)
+  expiresAt    DateTime
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  inputs       ConversionInput[]
+  outputJobId  String?          @db.Uuid
+  outputJob    ConversionJob?   @relation("ConversionOutputs", fields: [outputJobId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status, expiresAt])
+  @@index([outputJobId])
+}
+
+model ConversionJob {
+  id           String           @id @default(uuid()) @db.Uuid
+  userId       String           @db.Uuid
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type         ConversionType
+  status       ConversionStatus @default(QUEUED)
+  progress     Int              @default(0)
+  errorCode    String?          @db.VarChar(64)
+  errorMessage String?          @db.VarChar(500)
+  startedAt    DateTime?
+  finishedAt   DateTime?
+  expiresAt    DateTime
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  inputs       ConversionInput[]
+  outputs      StoredFile[]     @relation("ConversionOutputs")
+
+  @@index([userId, createdAt, id])
+  @@index([status, createdAt])
+  @@index([expiresAt])
+}
+
+model ConversionInput {
+  jobId     String        @db.Uuid
+  fileId    String        @db.Uuid
+  sortOrder Int
+  job       ConversionJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  file      StoredFile    @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@id([jobId, fileId])
+  @@unique([jobId, sortOrder])
+  @@index([fileId])
+}

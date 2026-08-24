@@ -1,0 +1,12 @@
+node_modules/
+.pnpm-store/
+dist/
+coverage/
+*.log
+.env
+apps/miniprogram/dist/
+apps/miniprogram/unpackage/
+apps/api/generated/
+data/
+deploy/.env
+deploy/backups/

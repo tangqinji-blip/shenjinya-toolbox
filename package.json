@@ -1,0 +1,22 @@
+{
+  "name": "shenjinya-toolbox",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.19.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "pnpm --filter @toolbox/contracts build && pnpm --filter @toolbox/api build && pnpm --filter @toolbox/worker build && pnpm --filter @toolbox/miniprogram build:mp-weixin",
+    "build:api": "pnpm --filter @toolbox/contracts build && pnpm --filter @toolbox/api build",
+    "build:worker": "pnpm --filter @toolbox/contracts build && pnpm --filter @toolbox/worker build",
+    "build:web": "pnpm --filter @toolbox/miniprogram build:mp-weixin",
+    "dev:api": "pnpm --filter @toolbox/api start:dev",
+    "dev:worker": "pnpm --filter @toolbox/worker start:dev",
+    "dev:mp-weixin": "pnpm --filter @toolbox/miniprogram dev:mp-weixin",
+    "prisma:generate": "pnpm --filter @toolbox/api prisma:generate",
+    "prisma:migrate:dev": "pnpm --filter @toolbox/api prisma:migrate:dev",
+    "test": "pnpm --filter @toolbox/contracts build && pnpm -r --if-present test",
+    "typecheck": "pnpm --filter @toolbox/contracts build && pnpm -r --if-present typecheck"
+  }
+}

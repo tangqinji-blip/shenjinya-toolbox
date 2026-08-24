@@ -1,0 +1,33 @@
+{
+  "name": "轻巧工具箱",
+  "appid": "__UNI__TOOLBOX",
+  "description": "文档转换与云端备忘录工具箱",
+  "versionName": "0.1.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "uniStatistics": {
+    "enable": false
+  },
+  "mp-weixin": {
+    "appid": "",
+    "setting": {
+      "urlCheck": true,
+      "es6": true,
+      "minified": true
+    },
+    "usingComponents": true
+  },
+  "app-plus": {
+    "usingComponents": true,
+    "distribute": {
+      "sdkConfigs": {
+        "oauth": {
+          "weixin": {
+            "appid": "",
+            "UniversalLinks": ""
+          }
+        }
+      }
+    }
+  }
+}

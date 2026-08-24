@@ -1,0 +1,47 @@
+{
+  "pages": [
+    {
+      "path": "pages/toolbox/index",
+      "style": { "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/profile/index",
+      "style": { "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/document-tools/index",
+      "style": { "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/conversion/index",
+      "style": { "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/conversion-records/index",
+      "style": { "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/notes/index",
+      "style": { "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/note-editor/index",
+      "style": { "navigationStyle": "custom" }
+    }
+  ],
+  "tabBar": {
+    "color": "#6e6e73",
+    "selectedColor": "#007aff",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "pages/toolbox/index", "text": "" },
+      { "pagePath": "pages/profile/index", "text": "" }
+    ]
+  },
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarBackgroundColor": "#f5f5f7",
+    "backgroundColor": "#f5f5f7"
+  }
+}

@@ -1,0 +1,151 @@
+services:
+  toolbox-postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: toolbox
+      POSTGRES_USER: toolbox
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - toolbox-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U toolbox -d toolbox"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - toolbox-internal
+
+  toolbox-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - toolbox-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - toolbox-internal
+
+  toolbox-postgres-backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    depends_on:
+      toolbox-postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: toolbox-postgres
+      PGDATABASE: toolbox
+      PGUSER: toolbox
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+    command:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        while true; do
+          timestamp=$$(date -u +%Y%m%dT%H%M%SZ)
+          pg_dump -Fc -f "/backups/toolbox-$${timestamp}.dump"
+          find /backups -type f -name 'toolbox-*.dump' -mtime "+$${BACKUP_RETENTION_DAYS}" -delete
+          sleep "$${BACKUP_INTERVAL_SECONDS}"
+        done
+    volumes:
+      - toolbox-postgres-backups:/backups
+    networks:
+      - toolbox-internal
+
+  toolbox-api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      toolbox-postgres:
+        condition: service_healthy
+      toolbox-redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://toolbox:${POSTGRES_PASSWORD}@toolbox-postgres:5432/toolbox?schema=public
+      REDIS_HOST: toolbox-redis
+      REDIS_PORT: 6379
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_EXPIRES_IN_SECONDS: ${JWT_EXPIRES_IN_SECONDS:-604800}
+      WECHAT_MOCK_LOGIN: "false"
+      WECHAT_MINIPROGRAM_APP_ID: ${WECHAT_MINIPROGRAM_APP_ID:?WECHAT_MINIPROGRAM_APP_ID is required}
+      WECHAT_MINIPROGRAM_APP_SECRET: ${WECHAT_MINIPROGRAM_APP_SECRET:?WECHAT_MINIPROGRAM_APP_SECRET is required}
+      WECHAT_APP_ID: ${WECHAT_APP_ID:?WECHAT_APP_ID is required}
+      WECHAT_APP_SECRET: ${WECHAT_APP_SECRET:?WECHAT_APP_SECRET is required}
+      TOOLBOX_DATA_DIR: /data
+      FILE_TTL_HOURS: ${FILE_TTL_HOURS:-24}
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-20971520}
+    volumes:
+      - toolbox-files:/data
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/v1/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - toolbox-internal
+      - shared-edge
+
+  toolbox-worker:
+    build:
+      context: ..
+      dockerfile: apps/worker/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      toolbox-postgres:
+        condition: service_healthy
+      toolbox-redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://toolbox:${POSTGRES_PASSWORD}@toolbox-postgres:5432/toolbox?schema=public
+      REDIS_HOST: toolbox-redis
+      REDIS_PORT: 6379
+      TOOLBOX_DATA_DIR: /data
+      CONVERSION_CONCURRENCY: ${CONVERSION_CONCURRENCY:-2}
+      CONVERSION_TIMEOUT_MS: ${CONVERSION_TIMEOUT_MS:-180000}
+      MAX_PDF_PAGES: ${MAX_PDF_PAGES:-100}
+      MAX_OUTPUT_BYTES: ${MAX_OUTPUT_BYTES:-104857600}
+      MAX_IMAGE_PIXELS: ${MAX_IMAGE_PIXELS:-40000000}
+      MAX_DOCX_UNCOMPRESSED_BYTES: ${MAX_DOCX_UNCOMPRESSED_BYTES:-209715200}
+      MAX_DOCX_COMPRESSION_RATIO: ${MAX_DOCX_COMPRESSION_RATIO:-100}
+      HOME: /tmp/worker-home
+    volumes:
+      - toolbox-files:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    mem_limit: ${WORKER_MEMORY_LIMIT:-1g}
+    cpus: ${WORKER_CPU_LIMIT:-2.0}
+    pids_limit: ${WORKER_PIDS_LIMIT:-256}
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - toolbox-internal
+
+volumes:
+  toolbox-postgres-data:
+  toolbox-postgres-backups:
+  toolbox-redis-data:
+  toolbox-files:
+
+networks:
+  toolbox-internal:
+    internal: true
+  shared-edge:
+    external: true
+    name: ${SHARED_EDGE_NETWORK:-shared-edge}

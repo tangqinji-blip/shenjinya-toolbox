@@ -1,0 +1,131 @@
+$color-bg-primary: #f5f5f7;
+$color-bg-secondary: #ffffff;
+$color-surface: rgba(255, 255, 255, 0.94);
+$color-text-primary: #1d1d1f;
+$color-text-secondary: #6e6e73;
+$color-text-tertiary: #aeaeb2;
+$color-separator: rgba(60, 60, 67, 0.16);
+$color-accent: #007aff;
+$color-success: #34c759;
+$color-danger: #ff3b30;
+$color-warning: #ff9500;
+$radius-small: 10px;
+$radius-medium: 16px;
+$radius-large: 22px;
+
+page {
+  min-height: 100%;
+  background: $color-bg-primary;
+  color: $color-text-primary;
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+}
+
+view,
+text,
+button,
+input,
+textarea {
+  box-sizing: border-box;
+}
+
+.page {
+  min-height: 100vh;
+  padding: calc(env(safe-area-inset-top) + 36px) 20px calc(env(safe-area-inset-bottom) + 92px);
+}
+
+.page--sub {
+  padding-top: calc(env(safe-area-inset-top) + 12px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 32px);
+}
+
+.page-title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+}
+
+.page-subtitle {
+  margin-top: 10px;
+  color: $color-text-secondary;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 28px 0 12px;
+}
+
+.section-title {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.section-action {
+  color: $color-accent;
+  font-size: 14px;
+}
+
+.surface-card {
+  background: $color-surface;
+  border: 1px solid $color-separator;
+  border-radius: $radius-large;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+}
+
+.primary-button,
+.secondary-button,
+.danger-button {
+  display: flex;
+  height: 50px;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-medium;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.primary-button {
+  color: #fff;
+  background: $color-accent;
+}
+
+.secondary-button {
+  color: $color-accent;
+  background: rgba(0, 122, 255, 0.1);
+}
+
+.danger-button {
+  color: $color-danger;
+  background: rgba(255, 59, 48, 0.08);
+}
+
+button::after {
+  border: none;
+}
+
+button[disabled] {
+  opacity: 0.45;
+}
+
+.muted {
+  color: $color-text-secondary;
+}
+
+.empty-state {
+  padding: 42px 20px;
+  color: $color-text-secondary;
+  text-align: center;
+  font-size: 14px;
+}
+
+.chevron {
+  color: $color-text-tertiary;
+  font-size: 26px;
+  font-weight: 300;
+}
